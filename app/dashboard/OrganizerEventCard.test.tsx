@@ -1,7 +1,19 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import OrganizerEventCard from "./OrganizerEventCard";
 import type { OrganizerEvent } from "../hooks/useOrganizerEvents";
+import { useTicketCheckIn } from "../hooks/useTicketCheckIn";
+
+let actualUseTicketCheckIn: typeof import("../hooks/useTicketCheckIn").useTicketCheckIn;
+
+vi.mock("../hooks/useTicketCheckIn", async () => {
+  const actual = await vi.importActual<typeof import("../hooks/useTicketCheckIn")>(
+    "../hooks/useTicketCheckIn"
+  );
+  return { ...actual, useTicketCheckIn: vi.fn() };
+});
+
+const mockUseTicketCheckIn = vi.mocked(useTicketCheckIn);
 
 const STUB_EVENT: OrganizerEvent = {
   id: "1",
@@ -10,8 +22,20 @@ const STUB_EVENT: OrganizerEvent = {
   current_balance: "125000000000",
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   cleanup();
+  if (!actualUseTicketCheckIn) {
+    actualUseTicketCheckIn = (
+      await vi.importActual<typeof import("../hooks/useTicketCheckIn")>(
+        "../hooks/useTicketCheckIn"
+      )
+    ).useTicketCheckIn;
+  }
+  mockUseTicketCheckIn.mockImplementation(actualUseTicketCheckIn);
+});
+
+afterEach(() => {
+  mockUseTicketCheckIn.mockReset();
 });
 
 describe("OrganizerEventCard", () => {
@@ -46,6 +70,37 @@ describe("OrganizerEventCard", () => {
     fireEvent.change(screen.getByLabelText("Ticket ID"), { target: { value: "43" } });
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("clears the ticket ID field once a manual check-in succeeds", async () => {
+    mockUseTicketCheckIn.mockReturnValue({
+      checkInFromQr: vi.fn(),
+      checkInFromTicketId: vi.fn().mockResolvedValue(undefined),
+      status: "idle",
+      message: null,
+      reset: vi.fn(),
+    });
+    const { rerender } = render(<OrganizerEventCard event={STUB_EVENT} />);
+
+    fireEvent.change(screen.getByLabelText("Ticket ID"), { target: { value: "42" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check In" }));
+    expect(screen.getByLabelText("Ticket ID")).toHaveValue("42");
+
+    // Simulate the hook's status flipping to "success" once redeemTicket
+    // resolves, as it does for real in useTicketCheckIn.
+    mockUseTicketCheckIn.mockReturnValue({
+      checkInFromQr: vi.fn(),
+      checkInFromTicketId: vi.fn().mockResolvedValue(undefined),
+      status: "success",
+      message: "Ticket #42 checked in.",
+      reset: vi.fn(),
+    });
+    rerender(<OrganizerEventCard event={STUB_EVENT} />);
+
+    expect(await screen.findByText("Ticket #42 checked in.")).toBeInTheDocument();
+    // Otherwise a second accidental click re-submits the same, already-
+    // redeemed ticket ID.
+    expect(screen.getByLabelText("Ticket ID")).toHaveValue("");
   });
 
   it("does not render the camera scanner until 'Scan QR' is clicked", () => {

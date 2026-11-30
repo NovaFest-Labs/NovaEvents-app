@@ -14,6 +14,16 @@ export default function OrganizerEventCard({ event }: { event: OrganizerEvent })
 
   const pending = status === "checking";
 
+  // Clear the manually-entered ticket ID once a check-in succeeds, so an
+  // extra click on "Check In" can't silently resubmit the same,
+  // already-redeemed ID. Adjusted during render (not an effect) per
+  // https://react.dev/learn/you-might-not-need-an-effect.
+  const [handledSuccessTicketId, setHandledSuccessTicketId] = useState<string | null>(null);
+  if (status === "success" && ticketId !== "" && handledSuccessTicketId !== ticketId) {
+    setHandledSuccessTicketId(ticketId);
+    setTicketId("");
+  }
+
   async function handleManualSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!ticketId.trim()) return;
