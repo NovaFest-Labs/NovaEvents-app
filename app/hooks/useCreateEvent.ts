@@ -20,7 +20,8 @@ export interface CreateEventInput {
 type CreateEventStatus = "idle" | "pending" | "success" | "error";
 
 interface UseCreateEventResult {
-  createEvent: (input: CreateEventInput) => Promise<void>;
+  /** Resolves true on success, false on failure (never throws). */
+  createEvent: (input: CreateEventInput) => Promise<boolean>;
   status: CreateEventStatus;
   error: string | null;
   reset: () => void;
@@ -38,12 +39,12 @@ export function useCreateEvent(organizerAddress: string | null): UseCreateEventR
   const [status, setStatus] = useState<CreateEventStatus>("idle");
   const [error, setError] = useState<string | null>(null);
 
-  async function createEvent(input: CreateEventInput): Promise<void> {
+  async function createEvent(input: CreateEventInput): Promise<boolean> {
     void input;
     if (!organizerAddress) {
       setStatus("error");
       setError("Connect your wallet to create an event.");
-      return;
+      return false;
     }
 
     setStatus("pending");
@@ -55,6 +56,7 @@ export function useCreateEvent(organizerAddress: string | null): UseCreateEventR
     } catch (err) {
       setStatus("error");
       setError(err instanceof Error ? err.message : "Failed to create event");
+      return false;
     }
   }
 

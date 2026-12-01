@@ -106,6 +106,42 @@ describe("CreateEventForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/issue #92/);
   });
   
+  it("does not call onCreated when createEvent fails", async () => {
+    const createEvent = vi.fn().mockResolvedValue(false);
+    vi.spyOn(useCreateEventModule, "useCreateEvent").mockReturnValue({
+      createEvent,
+      status: "error",
+      error: "Event creation isn't wired up to the contract yet — see issue #92.",
+      reset: vi.fn(),
+    });
+    const onCreated = vi.fn();
+
+    render(<CreateEventForm organizerAddress={STUB_ADDRESS} onCreated={onCreated} />);
+    fillRequiredFields();
+    fireEvent.click(screen.getByRole("button", { name: "Create Event" }));
+    await screen.findByRole("alert");
+
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it("calls onCreated when createEvent succeeds", async () => {
+    const createEvent = vi.fn().mockResolvedValue(true);
+    vi.spyOn(useCreateEventModule, "useCreateEvent").mockReturnValue({
+      createEvent,
+      status: "success",
+      error: null,
+      reset: vi.fn(),
+    });
+    const onCreated = vi.fn();
+
+    render(<CreateEventForm organizerAddress={STUB_ADDRESS} onCreated={onCreated} />);
+    fillRequiredFields();
+    fireEvent.click(screen.getByRole("button", { name: "Create Event" }));
+
+    await vi.waitFor(() => expect(createEvent).toHaveBeenCalled());
+    expect(onCreated).toHaveBeenCalledTimes(1);
+  });
+
   it("strips leading/trailing whitespace from a submitted tier name", async () => {
     const createEvent = vi.fn().mockResolvedValue(undefined);
     vi.spyOn(useCreateEventModule, "useCreateEvent").mockReturnValue({

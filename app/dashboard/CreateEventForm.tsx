@@ -97,7 +97,7 @@ export default function CreateEventForm({
       supplyCap: tier.supplyCap.trim(),
     }));
 
-    await createEvent({ 
+    const succeeded = await createEvent({
       name: name.trim(),
       description: description.trim(),
       venue: venue.trim(),
@@ -105,7 +105,7 @@ export default function CreateEventForm({
       fundingGoal: fundingGoal.trim(),
       tiers: trimmedTiers,
     });
-    onCreated?.();
+    if (succeeded) onCreated?.();
   }
 
   const pending = status === "pending";
