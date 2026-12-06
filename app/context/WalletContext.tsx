@@ -88,7 +88,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const result = await StellarWalletsKit.authModal();
       setAddress(result.address);
     } catch (err) {
-      setError(getErrorMessage(err, "Failed to connect wallet"));
+      // authModal() rejects with { code: -1, message: "The user closed the
+      // modal." } when the picker is dismissed with no wallet chosen —
+      // that's not a connection failure worth alarming the user over.
+      if (!(typeof err === "object" && err !== null && "code" in err && err.code === -1)) {
+        setError(getErrorMessage(err, "Failed to connect wallet"));
+      }
     } finally {
       setIsConnecting(false);
     }

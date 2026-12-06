@@ -94,6 +94,23 @@ describe("WalletContext", () => {
     expect(result.current.error).toBe("User rejected the modal");
   });
 
+  it("does not show an error when the user simply closes the wallet picker", async () => {
+    mockGetAddress.mockRejectedValue(new Error("none"));
+    // StellarWalletsKit.authModal() rejects with this exact shape when the
+    // closeEvent fires with no wallet selected — not a real failure.
+    mockAuthModal.mockRejectedValue({ code: -1, message: "The user closed the modal." });
+    const { result } = renderHook(() => useWallet(), { wrapper });
+    await waitFor(() => expect(result.current.isInitializing).toBe(false));
+
+    await act(async () => {
+      await result.current.connect();
+    });
+
+    expect(result.current.isConnecting).toBe(false);
+    expect(result.current.address).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
   it("disconnects and clears the address immediately, without waiting for the kit", async () => {
     mockGetAddress.mockResolvedValue({ address: "GCONNECTED" });
     mockDisconnect.mockResolvedValue(undefined);
