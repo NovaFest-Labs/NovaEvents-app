@@ -51,11 +51,16 @@ export default function TicketQR({
   const [issuedAt, setIssuedAt] = useState<Date>(() => new Date());
   // Seconds elapsed since the last QR generation.
   const [secondsAgo, setSecondsAgo] = useState(0);
+  // Bumped only on an actual QR refresh (not every tick), so the
+  // screen-reader announcement below fires once per real refresh instead
+  // of once per second.
+  const [refreshCount, setRefreshCount] = useState(0);
 
   /** Regenerate the QR by updating issued_at to now. */
   const refresh = useCallback(() => {
     setIssuedAt(new Date());
     setSecondsAgo(0);
+    setRefreshCount((n) => n + 1);
   }, []);
 
   // Auto-regenerate the QR every REFRESH_INTERVAL_MS while the page is open.
@@ -102,17 +107,26 @@ export default function TicketQR({
         aria-label={`QR code for ticket #${ticketId} check-in`}
       />
 
-      {/* Freshness hint */}
-      <p
-        className="mt-2 text-xs text-slate-500 select-none"
-        aria-live="polite"
-        aria-label={`QR code ${freshnessLabel}. Next refresh in ${secondsUntilRefresh} seconds.`}
-      >
+      {/*
+        Freshness hint. Not a live region: its text changes every second
+        (the ticking "refreshed Xs ago" counter), and aria-live would make a
+        screen reader re-announce it every second too.
+      */}
+      <p className="mt-2 text-xs text-slate-500 select-none">
         {freshnessLabel}
         <span className="text-slate-600">
           {" · "}next refresh in {secondsUntilRefresh}s
         </span>
       </p>
+
+      {/*
+        Separate, visually-hidden live region that announces only on an
+        actual QR refresh (refreshCount only changes once every
+        REFRESH_INTERVAL_MS), not on every per-second tick above.
+      */}
+      <span className="sr-only" aria-live="polite">
+        {refreshCount > 0 ? "QR code refreshed." : ""}
+      </span>
     </div>
   );
 }

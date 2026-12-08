@@ -103,8 +103,8 @@ describe("TicketQR — auto-refresh", () => {
 
     // After refresh + one extra ms, the countdown should be near 30s again
     // (i.e. the next-refresh counter is > 25)
-    const hint = document.querySelector("p[aria-live='polite']");
-    const text = hint?.textContent ?? "";
+    const hint = screen.getByText(/next refresh in \d+s/i);
+    const text = hint.textContent ?? "";
     const match = text.match(/next refresh in (\d+)s/i);
     expect(match).not.toBeNull();
     const seconds = parseInt(match![1], 10);
@@ -119,8 +119,8 @@ describe("TicketQR — auto-refresh", () => {
     });
 
     // After two refresh cycles the countdown should be near 30s again
-    const hint = document.querySelector("p[aria-live='polite']");
-    const text = hint?.textContent ?? "";
+    const hint = screen.getByText(/next refresh in \d+s/i);
+    const text = hint.textContent ?? "";
     const match = text.match(/next refresh in (\d+)s/i);
     expect(match).not.toBeNull();
     const seconds = parseInt(match![1], 10);
@@ -131,21 +131,34 @@ describe("TicketQR — auto-refresh", () => {
 // ── accessibility ─────────────────────────────────────────────────────────────
 
 describe("TicketQR — accessibility", () => {
-  it("freshness paragraph has aria-live='polite'", () => {
+  it("the ticking freshness paragraph is not a live region", () => {
+    // It changes every second (the "refreshed Xs ago" counter); aria-live
+    // on it would make a screen reader re-announce it every second.
     render(<TicketQR {...PROPS} />);
-    // Query by the aria-label attribute, which is unique and deterministic
-    const hint = document.querySelector("p[aria-live='polite']");
-    expect(hint).toBeInTheDocument();
-    expect(hint).toHaveAttribute("aria-live", "polite");
+    const hint = screen.getByText(/just refreshed/i).closest("p");
+    expect(hint).not.toHaveAttribute("aria-live");
   });
 
-  it("freshness paragraph has a descriptive aria-label", () => {
+  it("has a separate, visually-hidden live region that does not change on every per-second tick", () => {
     render(<TicketQR {...PROPS} />);
-    const hint = document.querySelector("p[aria-live='polite']");
-    expect(hint).toBeInTheDocument();
-    expect(hint).toHaveAttribute(
-      "aria-label",
-      expect.stringMatching(/QR code just refreshed/i)
-    );
+    const liveRegion = document.querySelector("[aria-live='polite']");
+    expect(liveRegion).toBeInTheDocument();
+
+    const textBeforeTick = liveRegion!.textContent;
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
+    expect(liveRegion!.textContent).toBe(textBeforeTick);
+  });
+
+  it("announces once a real QR refresh happens, not every second", () => {
+    render(<TicketQR {...PROPS} />);
+    const liveRegion = document.querySelector("[aria-live='polite']");
+
+    act(() => {
+      vi.advanceTimersByTime(30_001);
+    });
+
+    expect(liveRegion!.textContent).toMatch(/QR code refreshed/i);
   });
 });
