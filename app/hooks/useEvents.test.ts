@@ -119,4 +119,49 @@ describe("useEvents", () => {
 
     expect(result.current.events).toEqual(STUB_RESPONSE);
   });
+
+  it("includes a status query param when a status filter is given", async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: async () => STUB_RESPONSE,
+    } as Response);
+
+    renderHook(() => useEvents("Active"));
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as string;
+    expect(calledUrl).toMatch(/\?status=Active$/);
+  });
+
+  it("omits the status query param when no status filter is given", async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: async () => STUB_RESPONSE,
+    } as Response);
+
+    renderHook(() => useEvents());
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as string;
+    expect(calledUrl).not.toMatch(/status/);
+  });
+
+  it("re-fetches when the status filter changes", async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: async () => STUB_RESPONSE,
+    } as Response);
+
+    const { rerender } = renderHook(({ status }) => useEvents(status), {
+      initialProps: { status: "Active" as string | undefined },
+    });
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+
+    rerender({ status: "Ended" });
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    const secondUrl = vi.mocked(fetch).mock.calls[1][0] as string;
+    expect(secondUrl).toMatch(/\?status=Ended$/);
+  });
 });

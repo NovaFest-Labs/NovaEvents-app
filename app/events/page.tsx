@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Nav from "../components/Nav";
 import EventCard from "./EventCard";
 import { useEvents } from "../hooks/useEvents";
+
+const STATUS_FILTERS = ["All", "Active", "Ended", "Cancelled"] as const;
+type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 function LoadingGrid() {
   return (
@@ -30,7 +34,10 @@ function LoadingGrid() {
 }
 
 export default function EventsPage() {
-  const { events, loading, error, retry } = useEvents();
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
+  const { events, loading, error, retry } = useEvents(
+    statusFilter === "All" ? undefined : statusFilter
+  );
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
@@ -43,6 +50,24 @@ export default function EventsPage() {
             All events are settled on Stellar. Ticket sales, sponsorships, and
             payouts are publicly verifiable.
           </p>
+        </div>
+
+        <div className="flex gap-2 mb-8" role="group" aria-label="Filter by status">
+          {STATUS_FILTERS.map((status) => (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={statusFilter === status}
+              onClick={() => setStatusFilter(status)}
+              className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                statusFilter === status
+                  ? "bg-violet-600 text-white"
+                  : "bg-slate-900 border border-white/10 text-slate-400 hover:text-white"
+              }`}
+            >
+              {status}
+            </button>
+          ))}
         </div>
 
         {loading && <LoadingGrid />}

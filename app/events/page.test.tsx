@@ -114,4 +114,23 @@ describe("EventsPage", () => {
     expect(screen.getByText("3 tiers")).toBeInTheDocument();
     expect(screen.getByText("1 tier")).toBeInTheDocument();
   });
+
+  it("defaults to the All filter and calls useEvents with no status", () => {
+    mockUseEvents.mockReturnValue({ events: STUB_EVENTS, loading: false, error: null, retry: vi.fn() });
+    render(<EventsPage />);
+
+    expect(mockUseEvents).toHaveBeenCalledWith(undefined);
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("re-fetches with the selected status when a status filter is clicked", () => {
+    mockUseEvents.mockReturnValue({ events: STUB_EVENTS, loading: false, error: null, retry: vi.fn() });
+    render(<EventsPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Active" }));
+
+    expect(mockUseEvents).toHaveBeenLastCalledWith("Active");
+    expect(screen.getByRole("button", { name: "Active" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
+  });
 });

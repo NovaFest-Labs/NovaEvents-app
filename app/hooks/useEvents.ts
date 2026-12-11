@@ -12,6 +12,7 @@ export interface EventSummary {
   funding_goal: string;
   current_balance: string;
   tier_count: number;
+  status?: string;
 }
 
 interface UseEventsResult {
@@ -22,12 +23,12 @@ interface UseEventsResult {
 }
 
 /**
- * Fetches the list of active events from the API.
+ * Fetches the list of events from the API, optionally filtered by status.
  *
  * The API base URL comes from NEXT_PUBLIC_API_URL — see .env.example.
  * Call the returned `retry` function to re-trigger the fetch after an error.
  */
-export function useEvents(): UseEventsResult {
+export function useEvents(status?: string): UseEventsResult {
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +42,10 @@ export function useEvents(): UseEventsResult {
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch(`${baseUrl}/api/events`, {
+        const url = status
+          ? `${baseUrl}/api/events?status=${encodeURIComponent(status)}`
+          : `${baseUrl}/api/events`;
+        const response = await fetch(url, {
           signal: controller.signal,
         });
         if (!response.ok) {
@@ -60,7 +64,7 @@ export function useEvents(): UseEventsResult {
 
     fetchEvents();
     return () => controller.abort();
-  }, [retryCount]);
+  }, [retryCount, status]);
 
   const retry = () => setRetryCount((c) => c + 1);
 
