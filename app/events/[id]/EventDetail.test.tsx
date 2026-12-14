@@ -4,16 +4,19 @@ import { StrictMode } from "react";
 import type { EventDetail as EventDetailData } from "../../hooks/useEvent";
 
 vi.mock("../../hooks/useEvent", () => ({ useEvent: vi.fn() }));
+vi.mock("../../hooks/useEventSummary", () => ({ useEventSummary: vi.fn() }));
 vi.mock("../../hooks/useWallet", () => ({ useWallet: vi.fn() }));
 vi.mock("../../context/ToastContext", () => ({ useToast: vi.fn() }));
 vi.mock("../../components/Nav", () => ({ default: () => null }));
 
 import EventDetail from "./EventDetail";
 import { useEvent } from "../../hooks/useEvent";
+import { useEventSummary } from "../../hooks/useEventSummary";
 import { useWallet } from "../../hooks/useWallet";
 import { useToast } from "../../context/ToastContext";
 
 const mockUseEvent = vi.mocked(useEvent);
+const mockUseEventSummary = vi.mocked(useEventSummary);
 const mockUseWallet = vi.mocked(useWallet);
 const mockUseToast = vi.mocked(useToast);
 
@@ -67,6 +70,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockUseWallet.mockReturnValue(walletState());
   mockUseToast.mockReturnValue({ showToast: vi.fn(), removeToast: vi.fn(), toasts: [] });
+  mockUseEventSummary.mockReturnValue({ summary: null, loading: false, error: null });
 });
 
 describe("EventDetail", () => {
@@ -291,5 +295,34 @@ describe("EventDetail", () => {
       "Amount must be greater than 0."
     );
     expect(screen.queryByText("Confirm sponsorship")).not.toBeInTheDocument();
+  });
+
+  it("shows the financial summary once it loads", () => {
+    mockUseEvent.mockReturnValue(eventState({ event: STUB_EVENT }));
+    mockUseEventSummary.mockReturnValue({
+      summary: {
+        ticket_revenue: "100000000",
+        sponsorship_total: "50000000",
+        total_collected: "150000000",
+        total_paid_out: "25000000",
+        balance: "125000000",
+        refunded_total: "0",
+        royalty_total: "1000000",
+      },
+      loading: false,
+      error: null,
+    });
+    render(<EventDetail id="1" />);
+
+    expect(screen.getByText("Financials")).toBeInTheDocument();
+    expect(screen.getByText("2.5 USDC")).toBeInTheDocument();
+  });
+
+  it("does not show the financial summary while it's still loading", () => {
+    mockUseEvent.mockReturnValue(eventState({ event: STUB_EVENT }));
+    mockUseEventSummary.mockReturnValue({ summary: null, loading: true, error: null });
+    render(<EventDetail id="1" />);
+
+    expect(screen.queryByText("Financials")).not.toBeInTheDocument();
   });
 });

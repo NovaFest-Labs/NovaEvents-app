@@ -6,6 +6,7 @@ import Nav from "../../components/Nav";
 import CopyableAddress from "../../components/CopyableAddress";
 import { useWallet } from "../../hooks/useWallet";
 import { useEvent, type TicketTier } from "../../hooks/useEvent";
+import { useEventSummary } from "../../hooks/useEventSummary";
 import { formatUsdc } from "../../lib/formatUsdc";
 import { formatEventDate } from "../../lib/eventFormatting";
 import { shortenAddress } from "../../lib/shortenAddress";
@@ -354,6 +355,33 @@ function SponsorPanel({
   );
 }
 
+// ─── Financials panel ─────────────────────────────────────────────────────────
+
+function FinancialsPanel({ id }: { id: string }) {
+  const { summary } = useEventSummary(id);
+  if (!summary) return null;
+
+  return (
+    <div className="bg-slate-900 border border-white/10 rounded-xl p-6">
+      <p className="text-slate-400 text-sm mb-3">Financials</p>
+      <dl className="space-y-2 text-sm">
+        <div className="flex justify-between">
+          <dt className="text-slate-500">Total paid out</dt>
+          <dd>{formatUsdc(summary.total_paid_out)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-slate-500">Refunded</dt>
+          <dd>{formatUsdc(summary.refunded_total)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-slate-500">Resale royalties</dt>
+          <dd>{formatUsdc(summary.royalty_total)}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function EventDetail({ id }: { id: string }) {
@@ -482,6 +510,8 @@ export default function EventDetail({ id }: { id: string }) {
                   className="text-sm"
                 />
               </div>
+
+              <FinancialsPanel id={id} />
 
               {/* Sponsor panel — wired to hook + toast + refetch */}
               <SponsorPanel
